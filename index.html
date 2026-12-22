@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inteligentný Odpočítavač Sviatkov a Prázdnin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Predvolená téma: Vianoce / Zima */
+            --bg-gradient-top: #070b19;
+            --bg-gradient-bottom: #162447;
+            --card-bg: rgba(255, 255, 255, 0.06);
+            --card-border: rgba(255, 255, 255, 0.14);
+            --accent-primary: #ffd369;
+            --accent-secondary: #e94560;
+            --text-light: #f8f9fa;
+            --text-muted: #a9b7d0;
+            --modal-bg: #121b30;
+        }
+
+        /* Téma: Veľká noc / Jar */
+        body[data-theme="easter"] {
+            --bg-gradient-top: #132a13;
+            --bg-gradient-bottom: #31572c;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --card-border: rgba(255, 255, 255, 0.22);
+            --accent-primary: #ffea79;
+            --accent-secondary: #ff9ebb;
+            --text-light: #ffffff;
+            --text-muted: #d8f3dc;
+            --modal-bg: #1b3b1b;
+        }
+
+        /* Téma: Letné prázdniny / Leto */
+        body[data-theme="summer"] {
+            --bg-gradient-top: #004e64;
+            --bg-gradient-bottom: #00a5cf;
+            --card-bg: rgba(255, 255, 255, 0.12);
+            --card-border: rgba(255, 255, 255, 0.25);
+            --accent-primary: #ffbe0b;
+            --accent-secondary: #fb5607;
+            --text-light: #ffffff;
+            --text-muted: #e0fbfc;
+            --modal-bg: #023e58;
+        }
+
+        /* Téma: Jeseň / Halloween / Dušičky */
+        body[data-theme="autumn"] {
+            --bg-gradient-top: #1a0f0a;
+            --bg-gradient-bottom: #432818;
+            --card-bg: rgba(255, 255, 255, 0.07);
+            --card-border: rgba(255, 183, 3, 0.2);
+            --accent-primary: #fca311;
+            --accent-secondary: #bb3e03;
+            --text-light: #fdf0d5;
+            --text-muted: #ddb892;
+            --modal-bg: #2b1810;
+        }
+
+        /* Téma: Silvester / Oslava / Nový rok */
+        body[data-theme="newyear"] {
+            --bg-gradient-top: #090314;
+            --bg-gradient-bottom: #240046;
+            --card-bg: rgba(255, 255, 255, 0.07);
+            --card-border: rgba(255, 215, 0, 0.22);
+            --accent-primary: #ffd700;
+            --accent-secondary: #9d4edd;
+            --text-light: #ffffff;
+            --text-muted: #e0aaff;
+            --modal-bg: #19002e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(circle at top, var(--bg-gradient-bottom), var(--bg-gradient-top));
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+            padding: 20px;
+            user-select: none;
+            transition: background 0.6s ease, color 0.4s ease;
+        }
+
+        /* Canvas pre efekt na pozadí */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Hlavný kontajner */
+        .main-container {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            max-width: 950px;
+            width: 100%;
+            padding: 3rem 2rem;
+            border-radius: 32px;
+            background: rgba(10, 15, 30, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.45);
+            transition: all 0.4s ease;
+        }
+
+        .badge-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+        }
+
+        .subtitle-date {
+            font-size: 0.95rem;
+            color: var(--accent-primary);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .event-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.8rem;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid var(--card-border);
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        h1 {
+            font-size: clamp(1.7rem, 4.2vw, 3rem);
+            font-weight: 800;
+            margin-bottom: 2.5rem;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            line-height: 1.25;
+        }
+
+        /* Mriežka odpočtu */
+        .countdown-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+        }
+
+        .time-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 2rem 1rem;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .time-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--accent-primary);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        .number {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1;
+            background: linear-gradient(180deg, #ffffff 10%, var(--accent-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.6rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .label {
+            font-size: clamp(0.8rem, 1.8vw, 1.05rem);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 400;
+        }
+
+        /* Oslavná správa */
+        .celebration-box {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .celebration-text {
+            font-size: clamp(2rem, 5vw, 3.8rem);
+            font-weight: 800;
+            color: var(--accent-primary);
+            text-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            margin-bottom: 1rem;
+        }
+
+        .celebration-sub {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Tlačidlo nastavení */
+        .settings-btn {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 10;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .settings-btn:hover {
+            transform: rotate(90deg) scale(1.08);
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .settings-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        /* Modálne okno nastavení */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 7, 17, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: var(--modal-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 540px;
+            padding: 2rem;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            transform: translateY(25px) scale(0.95);
+            transition: transform 0.3s ease, background 0.4s ease;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.85rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.8rem;
+            line-height: 1;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: var(--text-light);
+        }
+
+        /* Presets sekcia */
+        .presets-section {
+            margin-bottom: 1.25rem;
+            text-align: left;
+        }
+
+        .presets-label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid var(--card-border);
+            padding: 0.55rem 0.4rem;
+            border-radius: 10px;
+            color: var(--text-light);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            text-align: center;
+        }
+
+        .preset-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        .form-group {
+            margin-bottom: 1.1rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 0.95rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--card-border);
+            color: var(--text-light);
+            font-family: inherit;
+            font-size: 0.92rem;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s, opacity 0.2s;
+            color-scheme: dark;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-primary);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .form-control:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .form-control option {
+            background: #121b30;
+            color: #fff;
+        }
+
+        .detected-preview {
+            font-size: 0.82rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border-left: 3px solid var(--accent-primary);
+            margin-bottom: 1.1rem;
+            text-align: left;
+            color: var(--text-light);
+            line-height: 1.4;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.7rem;
+            margin: 0.9rem 0;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .checkbox-group input {
+            width: 19px;
+            height: 19px;
+            margin-top: 2px;
+            accent-color: var(--accent-primary);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            cursor: pointer;
+            line-height: 1.35;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 1.4rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 0.85rem 1rem;
+            border-radius: 12px;
+            border: none;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: #0b1120;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: rgba(233, 69, 96, 0.16);
+            color: #ff8fa3;
+            border: 1px solid rgba(233, 69, 96, 0.35);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(233, 69, 96, 0.28);
+            transform: translateY(-2px);
+        }
+
+        /* Responzivita */
+        @media (max-width: 768px) {
+            .countdown-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+            }
+            .main-container {
+                padding: 2rem 1.25rem;
+            }
+            .time-card {
+                padding: 1.5rem 1rem;
+            }
+            .presets-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 420px) {
+            .btn-group {
+                flex-direction: column;
+            }
+            .settings-btn {
+                top: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+    </style>
+</head>
+<body data-theme="christmas">
+
+    <canvas id="snowCanvas"></canvas>
+
+    <button class="settings-btn" id="openSettingsBtn" aria-label="Otvoriť nastavenia" title="Nastavenia">
+        <svg viewBox="0 0 24 24">
+            <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+        </svg>
+    </button>
+
+    <main class="main-container">
+        <div class="badge-container">
+            <div class="subtitle-date" id="targetDateDisplay">24. 12. 2026 00:00</div>
+            <div class="event-badge" id="eventBadge">🎄 Zimný sviatok</div>
+        </div>
+
+        <h1 id="eventTitle">Do Vianoc zostáva</h1>
+
+        <div class="countdown-grid" id="countdownGrid">
+            <div class="time-card">
+                <span class="number" id="days">0</span>
+                <span class="label" id="daysLabel">dní</span>
+            </div>
+            <div class="time-card">
+                <span class="number" id="hours">00</span>
+                <span class="label" id="hoursLabel">hodín</span>
+            </div>
+            <div class="time-card">
+                <span class="number" id="minutes">00</span>
+                <span class="label" id="minutesLabel">minút</span>
+            </div>
+            <div class="time-card">
+                <span class="number" id="seconds">00</span>
+                <span class="label" id="secondsLabel">sekúnd</span>
+            </div>
+        </div>
+
+        <div class="celebration-box" id="celebrationBox">
+            <div class="celebration-text" id="celebrationText">🎄 Veselé Vianoce! 🎄</div>
+            <div class="celebration-sub">Čas vypršal. V nastaveniach si môžeš zvoliť nový dátum.</div>
+        </div>
+    </main>
+
+    <!-- Modálne okno pre nastavenia -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Nastavenia odpočtu</h2>
+                <button class="close-btn" id="closeSettingsBtn">&times;</button>
+            </div>
+            <form id="settingsForm">
+                
+                <!-- Rýchle predvoľby (Presets) -->
+                <div class="presets-section">
+                    <span class="presets-label">Rýchle predvoľby (Presets):</span>
+                    <div class="presets-grid">
+                        <button type="button" class="preset-btn" data-preset="christmas">🎄 Vianoce</button>
+                        <button type="button" class="preset-btn" data-preset="easter">🐣 Veľká noc</button>
+                        <button type="button" class="preset-btn" data-preset="springbreak">❄️ Jarné prázdniny</button>
+                        <button type="button" class="preset-btn" data-preset="summer">☀️ Letné prázdniny</button>
+                        <button type="button" class="preset-btn" data-preset="halloween">🎃 Halloween</button>
+                        <button type="button" class="preset-btn" data-preset="newyear">🎆 Silvester</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="dateInput">Cieľový dátum a čas (vrátane roka)</label>
+                    <input type="datetime-local" id="dateInput" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="regionSelect">Tvoj kraj (pre presné jarné prázdniny)</label>
+                    <select id="regionSelect" class="form-control">
+                        <option value="PO">Prešovský kraj</option>
+                        <option value="KE">Košický kraj</option>
+                        <option value="ZA">Žilinský kraj</option>
+                        <option value="BB">Banskobystrický kraj</option>
+                        <option value="TN">Trenčiansky kraj</option>
+                        <option value="BA">Bratislavský kraj</option>
+                        <option value="NR">Nitriansky kraj</option>
+                        <option value="TT">Trnavský kraj</option>
+                    </select>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoDetectInput" checked>
+                    <label for="autoDetectInput">Automaticky zistiť sviatok/prázdniny (zo slovenských zdrojov a internetu) a prispôsobiť názov aj dizajn</label>
+                </div>
+
+                <div class="detected-preview" id="detectedPreview">
+                    Zisťujem informácie o zvolenom dátume...
+                </div>
+
+                <div class="form-group">
+                    <label for="titleInput">Názov udalosti</label>
+                    <input type="text" id="titleInput" class="form-control" placeholder="Napr. Do Vianoc zostáva" required maxlength="80">
+                </div>
+
+                <div class="form-group" id="manualThemeGroup">
+                    <label for="themeSelect">Vizuálna téma stránky</label>
+                    <select id="themeSelect" class="form-control">
+                        <option value="christmas">🎄 Vianoce a Zima (Sneh)</option>
+                        <option value="easter">🐣 Veľká noc a Jar (Kvety a vajíčka)</option>
+                        <option value="summer">☀️ Letné prázdniny (Slnečné bubliny)</option>
+                        <option value="autumn">🍂 Jeseň / Dušičky (Padajúce lístie)</option>
+                        <option value="newyear">🎆 Silvester / Sviatok (Zlaté iskry)</option>
+                    </select>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="repeatYearlyInput">
+                    <label for="repeatYearlyInput">Automaticky opakovať každý rok</label>
+                </div>
+
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" id="resetChristmasBtn">Resetovať na Vianoce</button>
+                    <button type="submit" class="btn btn-primary">Uložiť zmeny</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'smart_sk_countdown_config_v3';
+        const apiHolidaysCache = {};
+
+        function declension(number, one, few, many) {
+            const abs = Math.abs(number);
+            if (abs === 1) return one;
+            if (abs >= 2 && abs <= 4) return few;
+            return many;
+        }
+
+        function toDateTimeLocalString(date) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
+
+        function getNextChristmasDate() {
+            const now = new Date();
+            let year = now.getFullYear();
+            let christmas = new Date(year, 11, 24, 0, 0, 0);
+            if (now >= christmas) {
+                christmas = new Date(year + 1, 11, 24, 0, 0, 0);
+            }
+            return christmas;
+        }
+
+        // Veľkonočná nedeľa výpočet (Meeus/Jones/Butcher)
+        function getEasterSunday(year) {
+            const a = year % 19;
+            const b = Math.floor(year / 100);
+            const c = year % 100;
+            const d = Math.floor(b / 4);
+            const e = b % 4;
+            const f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3);
+            const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4);
+            const k = c % 4;
+            const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+            const day = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(year, month, day);
+        }
+
+        function addDays(date, days) {
+            const res = new Date(date);
+            res.setDate(res.getDate() + days);
+            return res;
+        }
+
+        function isSameDay(d1, d2) {
+            return d1.getFullYear() === d2.getFullYear() &&
+                   d1.getMonth() === d2.getMonth() &&
+                   d1.getDate() === d2.getDate();
+        }
+
+        function isDateInRange(date, start, end) {
+            const d = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+            const s = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+            const e = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime();
+            return d >= s && d <= e;
+        }
+
+        function getSpringBreakRange(year, regionCode) {
+            const groupMap = {
+                'KE': 'EAST', 'PO': 'EAST',
+                'BA': 'WEST', 'NR': 'WEST', 'TT': 'WEST',
+                'BB': 'CENTRAL', 'ZA': 'CENTRAL', 'TN': 'CENTRAL'
+            };
+            const group = groupMap[regionCode] || 'EAST';
+
+            const officialTable = {
+                2026: {
+                    WEST: [new Date(2026, 1, 16), new Date(2026, 1, 20)],
+                    CENTRAL: [new Date(2026, 1, 23), new Date(2026, 1, 27)],
+                    EAST: [new Date(2026, 2, 2), new Date(2026, 2, 6)]
+                },
+                2027: {
+                    EAST: [new Date(2027, 1, 15), new Date(2027, 1, 19)],
+                    WEST: [new Date(2027, 1, 22), new Date(2027, 1, 26)],
+                    CENTRAL: [new Date(2027, 2, 1), new Date(2027, 2, 5)]
+                },
+                2028: {
+                    CENTRAL: [new Date(2028, 1, 14), new Date(2028, 1, 18)],
+                    EAST: [new Date(2028, 1, 21), new Date(2028, 1, 25)],
+                    WEST: [new Date(2028, 1, 28), new Date(2028, 2, 3)]
+                }
+            };
+
+            if (officialTable[year]) {
+                return officialTable[year][group];
+            }
+
+            let feb16 = new Date(year, 1, 16);
+            let dayOfWeek = feb16.getDay();
+            let diffToMonday = dayOfWeek === 0 ? 1 : (dayOfWeek === 1 ? 0 : 8 - dayOfWeek);
+            let firstMonday = new Date(year, 1, 16 + diffToMonday);
+            if (firstMonday.getDate() > 20) {
+                firstMonday = addDays(firstMonday, -7);
+            }
+
+            const cycle = ((year - 2026) % 3 + 3) % 3;
+            const orderByCycle = [
+                ['WEST', 'CENTRAL', 'EAST'],
+                ['EAST', 'WEST', 'CENTRAL'],
+                ['CENTRAL', 'EAST', 'WEST']
+            ];
+            const weekIndex = orderByCycle[cycle].indexOf(group);
+            const start = addDays(firstMonday, weekIndex * 7);
+            const end = addDays(start, 4);
+            return [start, end];
+        }
+
+        async function fetchSlovakHolidaysFromInternet(year) {
+            if (apiHolidaysCache[year]) return apiHolidaysCache[year];
+            try {
+                const response = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/SK`);
+                if (!response.ok) throw new Error('API nedostupné');
+                const data = await response.json();
+                apiHolidaysCache[year] = data;
+                return data;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        async function detectSlovakEvent(dateObj, regionCode) {
+            const year = dateObj.getFullYear();
+            const month = dateObj.getMonth() + 1;
+            const day = dateObj.getDate();
+
+            const regionNames = {
+                'PO': 'Prešovský kraj', 'KE': 'Košický kraj', 'ZA': 'Žilinský kraj',
+                'BB': 'Banskobystrický kraj', 'TN': 'Trenčiansky kraj',
+                'BA': 'Bratislavský kraj', 'NR': 'Nitriansky kraj', 'TT': 'Trnavský kraj'
+            };
+            const regionLabel = regionNames[regionCode] || 'Slovensko';
+
+            const easterSunday = getEasterSunday(year);
+            const maundyThursday = addDays(easterSunday, -3);
+            const goodFriday = addDays(easterSunday, -2);
+            const whiteSaturday = addDays(easterSunday, -1);
+            const easterMonday = addDays(easterSunday, 1);
+            const easterTuesday = addDays(easterSunday, 2);
+
+            if (isSameDay(dateObj, goodFriday)) {
+                return { title: 'Do Veľkého piatku zostáva', celebration: '🐣 Veľký piatok 🐣', badge: '🐣 Veľkonočný sviatok', theme: 'easter', source: 'Vypočítaný sviatok' };
+            }
+            if (isSameDay(dateObj, easterSunday)) {
+                return { title: 'Do Veľkej noci zostáva', celebration: '🐣 Veselú Veľkú noc! 🐣', badge: '🐣 Veľkonočná nedeľa', theme: 'easter', source: 'Vypočítaný sviatok' };
+            }
+            if (isSameDay(dateObj, easterMonday)) {
+                return { title: 'Do Veľkonočného pondelka zostáva', celebration: '🐣 Veselú šibačku a Veľkú noc! 🐣', badge: '🐣 Veľkonočný pondelok', theme: 'easter', source: 'Vypočítaný sviatok' };
+            }
+            if (isSameDay(dateObj, maundyThursday) || isSameDay(dateObj, whiteSaturday) || isSameDay(dateObj, easterTuesday)) {
+                return { title: 'Do veľkonočných prázdnin zostáva', celebration: '🐣 Užívaj veľkonočné prázdniny! 🐣', badge: '🐣 Školské prázdniny', theme: 'easter', source: 'Školský kalendár' };
+            }
+
+            if (month === 12 && day === 24) {
+                return { title: 'Do Vianoc zostáva', celebration: '🎄 Veselé Vianoce! 🎄', badge: '🎄 Štedrý deň', theme: 'christmas', source: 'Slovenský kalendár' };
+            }
+            if (month === 12 && (day === 25 || day === 26)) {
+                return { title: 'Do vianočných sviatkov zostáva', celebration: '🎄 Krásne vianočné sviatky! 🎄', badge: '🎄 Vianočný sviatok', theme: 'christmas', source: 'Slovenský kalendár' };
+            }
+            if (month === 12 && day === 31) {
+                return { title: 'Do Silvestra zostáva', celebration: '🎆 Šťastný Nový rok! 🎆', badge: '🎆 Silvester', theme: 'newyear', source: 'Slovenský kalendár' };
+            }
+            if (month === 1 && day === 1) {
+                return { title: 'Do Nového roka zostáva', celebration: '🎆 Šťastný Nový rok a Deň vzniku SR! 🎆', badge: '🇸🇰 Štátny sviatok', theme: 'newyear', source: 'Slovenský kalendár' };
+            }
+
+            const [springStart, springEnd] = getSpringBreakRange(year, regionCode);
+            const springWeekendStart = addDays(springStart, -2);
+            if (isDateInRange(dateObj, springWeekendStart, springEnd)) {
+                return {
+                    title: `Do jarných prázdnin (${regionLabel}) zostáva`,
+                    celebration: `🌸 Jarné prázdniny (${regionLabel})! 🌸`,
+                    badge: `🌸 Jarné prázdniny • ${regionLabel}`,
+                    theme: 'easter',
+                    source: 'Termíny prázdnin MŠVVaM SR'
+                };
+            }
+
+            if ((month === 6 && day === 30) || month === 7 || month === 8) {
+                if ((month === 6 && day === 30) || (month === 7 && day === 1)) {
+                    return {
+                        title: 'Do letných prázdnin zostáva',
+                        celebration: '☀️ Hurá, začali sa letné prázdniny! ☀️',
+                        badge: '☀️ Letné prázdniny',
+                        theme: 'summer',
+                        source: 'Školské prázdniny'
+                    };
+                }
+            }
+
+            if (month === 10 && (day >= 28 && day <= 31)) {
+                if (day === 31) {
+                    return {
+                        title: 'Do Halloweenu zostáva',
+                        celebration: '🎃 Strašidelne veselý Halloween! 👻',
+                        badge: '🎃 Halloween',
+                        theme: 'autumn',
+                        source: 'Kalendár udalostí'
+                    };
+                }
+                return {
+                    title: 'Do jesenných prázdnin zostáva',
+                    celebration: '🍂 Užívaj jesenné prázdniny! 🍂',
+                    badge: '🍂 Jesenné prázdniny',
+                    theme: 'autumn',
+                    source: 'Školské prázdniny'
+                };
+            }
+
+            if ((month === 12 && day >= 23) || (month === 1 && day <= 7)) {
+                return {
+                    title: 'Do vianočných prázdnin zostáva',
+                    celebration: '❄️ Užívaj vianočné prázdniny! ❄️',
+                    badge: '❄️ Vianočné prázdniny',
+                    theme: 'christmas',
+                    source: 'Školské prázdniny'
+                };
+            }
+
+            const pad = (n) => String(n).padStart(2, '0');
+            const isoDate = `${year}-${pad(month)}-${pad(day)}`;
+            const apiHolidays = await fetchSlovakHolidaysFromInternet(year);
+
+            if (apiHolidays && Array.isArray(apiHolidays)) {
+                const found = apiHolidays.find(h => h.date === isoDate);
+                if (found) {
+                    const seasonTheme = (month >= 6 && month <= 8) ? 'summer'
+                                      : (month >= 9 && month <= 11) ? 'autumn'
+                                      : (month >= 3 && month <= 5) ? 'easter'
+                                      : 'newyear';
+                    return {
+                        title: `Do sviatku: ${found.localName} zostáva`,
+                        celebration: `🇸🇰 ${found.localName} 🇸🇰`,
+                        badge: '🇸🇰 Sviatok SR',
+                        theme: seasonTheme,
+                        source: 'Online API'
+                    };
+                }
+            }
+
+            const fixedEvents = {
+                '2-14': { name: 'Valentína', celeb: '❤️ Krásneho Valentína! ❤️', badge: '❤️ Deň zaľúbených', theme: 'newyear' },
+                '5-1':  { name: 'Sviatku práce', celeb: '🌸 Sviatok práce! 🌸', badge: '🇸🇰 Štátny sviatok', theme: 'easter' },
+                '5-8':  { name: 'Dňa víťazstva nad fašizmom', celeb: '🇸🇰 Deň víťazstva nad fašizmom', badge: '🇸🇰 Štátny sviatok', theme: 'easter' },
+                '6-1':  { name: 'Medzinárodného dňa detí', celeb: '🎈 Všetko najlepšie ku Dňu detí! 🎈', badge: '🎈 Deň detí', theme: 'summer' },
+                '7-5':  { name: 'Sviatku sv. Cyrila a Metoda', celeb: '🇸🇰 Sviatok sv. Cyrila a Metoda', badge: '🇸🇰 Štátny sviatok', theme: 'summer' },
+                '8-29': { name: 'Výročia SNP', celeb: '🇸🇰 Výročie Slovenského národného povstania', badge: '🇸🇰 Štátny sviatok', theme: 'summer' },
+                '9-1':  { name: 'Dňa Ústavy SR a začiatku školy', celeb: '📚 Deň Ústavy SR / Začiatok školského roka', badge: '🇸🇰 Pamätný deň / Škola', theme: 'autumn' },
+                '9-15': { name: 'Sedembolestnej Panny Márie', celeb: '🇸🇰 Sedembolestná Panna Mária', badge: '🇸🇰 Cirkevný sviatok', theme: 'autumn' },
+                '11-1': { name: 'Sviatku všetkých svätých', celeb: '🕯️ Sviatok všetkých svätých (Dušičky)', badge: '🕯️ Sviatok SR', theme: 'autumn' },
+                '11-17':{ name: 'Dňa boja za slobodu a demokraciu', celeb: '🇸🇰 Deň boja za slobodu a demokraciu', badge: '🇸🇰 Štátny sviatok', theme: 'autumn' },
+                '12-6': { name: 'Mikuláša', celeb: '🎅 Prišiel svätý Mikuláš! 🎅', badge: '🎅 Tradícia', theme: 'christmas' }
+            };
+
+            const key = `${month}-${day}`;
+            if (fixedEvents[key]) {
+                return {
+                    title: `Do ${fixedEvents[key].name} zostáva`,
+                    celebration: fixedEvents[key].celeb,
+                    badge: fixedEvents[key].badge,
+                    theme: fixedEvents[key].theme,
+                    source: 'Slovenský kalendár'
+                };
+            }
+
+            if (month === 7 || month === 8) {
+                return {
+                    title: 'Do letného dňa prázdnin zostáva',
+                    celebration: '☀️ Krásne letné prázdniny! ☀️',
+                    badge: '☀️ Letné prázdniny',
+                    theme: 'summer',
+                    source: 'Sezónny kalendár'
+                };
+            }
+
+            let fallbackTheme = 'christmas';
+            let seasonBadge = '❄️ Zimný deň';
+            if (month >= 3 && month <= 5) { fallbackTheme = 'easter'; seasonBadge = '🌸 Jarný deň'; }
+            else if (month >= 6 && month <= 8) { fallbackTheme = 'summer'; seasonBadge = '☀️ Letný deň'; }
+            else if (month >= 9 && month <= 11) { fallbackTheme = 'autumn'; seasonBadge = '🍂 Jesenný deň'; }
+
+            const formattedShort = dateObj.toLocaleDateString('sk-SK', { day: 'numeric', month: 'long', year: 'numeric' });
+            return {
+                title: `Do ${formattedShort} zostáva`,
+                celebration: `🎉 Nastal deň ${formattedShort}! 🎉`,
+                badge: seasonBadge,
+                theme: fallbackTheme,
+                source: 'Zvolený dátum'
+            };
+        }
+
+        function getDefaultConfig() {
+            const nextXmas = getNextChristmasDate();
+            return {
+                title: 'Do Vianoc zostáva',
+                celebrationText: '🎄 Veselé Vianoce! 🎄',
+                badgeText: '🎄 Štedrý deň',
+                targetDate: toDateTimeLocalString(nextXmas),
+                repeatYearly: true,
+                autoDetect: true,
+                region: 'PO',
+                theme: 'christmas',
+                isDefaultChristmas: true
+            };
+        }
+
+        function loadConfig() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return getDefaultConfig();
+                const parsed = JSON.parse(raw);
+                if (!parsed.targetDate || !parsed.title) return getDefaultConfig();
+                return { ...getDefaultConfig(), ...parsed };
+            } catch (e) {
+                return getDefaultConfig();
+            }
+        }
+
+        function saveConfig(cfg) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+        }
+
+        let config = loadConfig();
+        let celebrationActive = false;
+
+        const eventTitleEl = document.getElementById('eventTitle');
+        const targetDateDisplayEl = document.getElementById('targetDateDisplay');
+        const eventBadgeEl = document.getElementById('eventBadge');
+        const countdownGridEl = document.getElementById('countdownGrid');
+        const celebrationBoxEl = document.getElementById('celebrationBox');
+        const celebrationTextEl = document.getElementById('celebrationText');
+
+        const daysEl = document.getElementById('days');
+        const hoursEl = document.getElementById('hours');
+        const minutesEl = document.getElementById('minutes');
+        const secondsEl = document.getElementById('seconds');
+
+        const daysLabelEl = document.getElementById('daysLabel');
+        const hoursLabelEl = document.getElementById('hoursLabel');
+        const minutesLabelEl = document.getElementById('minutesLabel');
+        const secondsLabelEl = document.getElementById('secondsLabel');
+
+        const settingsModal = document.getElementById('settingsModal');
+        const openSettingsBtn = document.getElementById('openSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const settingsForm = document.getElementById('settingsForm');
+        const titleInput = document.getElementById('titleInput');
+        const dateInput = document.getElementById('dateInput');
+        const regionSelect = document.getElementById('regionSelect');
+        const autoDetectInput = document.getElementById('autoDetectInput');
+        const themeSelect = document.getElementById('themeSelect');
+        const repeatYearlyInput = document.getElementById('repeatYearlyInput');
+        const detectedPreview = document.getElementById('detectedPreview');
+        const resetChristmasBtn = document.getElementById('resetChristmasBtn');
+
+        function applyTheme(themeName) {
+            document.body.setAttribute('data-theme', themeName || 'christmas');
+        }
+
+        function formatReadableDate(dateObj) {
+            return dateObj.toLocaleDateString('sk-SK', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        async function refreshAutoDetectionInActiveConfig() {
+            if (!config.autoDetect) {
+                applyTheme(config.theme);
+                return;
+            }
+            const target = new Date(config.targetDate);
+            if (isNaN(target.getTime())) return;
+
+            const info = await detectSlovakEvent(target, config.region);
+            config.title = info.title;
+            config.celebrationText = info.celebration;
+            config.badgeText = info.badge;
+            config.theme = info.theme;
+            applyTheme(config.theme);
+            saveConfig(config);
+            updateCountdown();
+        }
+
+        function updateCountdown() {
+            const now = new Date();
+            let target = new Date(config.targetDate);
+
+            if (now >= target && config.repeatYearly) {
+                const isChristmasDay = config.isDefaultChristmas &&
+                    now.getMonth() === 11 &&
+                    now.getDate() === 24;
+
+                if (!isChristmasDay) {
+                    while (target <= now) {
+                        target.setFullYear(target.getFullYear() + 1);
+                    }
+                    config.targetDate = toDateTimeLocalString(target);
+                    saveConfig(config);
+                    if (config.autoDetect) {
+                        refreshAutoDetectionInActiveConfig();
+                    }
+                }
+            }
+
+            eventTitleEl.textContent = config.title;
+            targetDateDisplayEl.textContent = formatReadableDate(target);
+            eventBadgeEl.textContent = config.badgeText || '📅 Udalosť';
+            applyTheme(config.theme);
+
+            const diff = target - now;
+
+            if (diff <= 0) {
+                countdownGridEl.style.display = 'none';
+                celebrationBoxEl.style.display = 'flex';
+                celebrationTextEl.textContent = config.celebrationText || `🎉 ${config.title} 🎉`;
+                celebrationActive = true;
+                return;
+            }
+
+            celebrationActive = false;
+            countdownGridEl.style.display = 'grid';
+            celebrationBoxEl.style.display = 'none';
+
+            const totalSeconds = Math.floor(diff / 1000);
+            const days = Math.floor(totalSeconds / (3600 * 24));
+            const hours = Math.floor((totalSeconds % (3600 * 24)) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            daysEl.textContent = days;
+            hoursEl.textContent = String(hours).padStart(2, '0');
+            minutesEl.textContent = String(minutes).padStart(2, '0');
+            secondsEl.textContent = String(seconds).padStart(2, '0');
+
+            daysLabelEl.textContent = declension(days, 'deň', 'dni', 'dní');
+            hoursLabelEl.textContent = declension(hours, 'hodina', 'hodiny', 'hodín');
+            minutesLabelEl.textContent = declension(minutes, 'minúta', 'minúty', 'minút');
+            secondsLabelEl.textContent = declension(seconds, 'sekunda', 'sekundy', 'sekúnd');
+        }
+
+        async function updateModalPreview() {
+            const isAuto = autoDetectInput.checked;
+            titleInput.disabled = isAuto;
+            themeSelect.disabled = isAuto;
+
+            const chosenDate = new Date(dateInput.value);
+            if (isNaN(chosenDate.getTime())) {
+                detectedPreview.textContent = 'Zadaj platný dátum a čas.';
+                return;
+            }
+
+            if (isAuto) {
+                detectedPreview.innerHTML = '⏳ Zisťujem sviatky a prázdniny pre tento dátum...';
+                const info = await detectSlovakEvent(chosenDate, regionSelect.value);
+                titleInput.value = info.title;
+                themeSelect.value = info.theme;
+                detectedPreview.innerHTML = `<strong>Zistená udalosť:</strong> ${info.badge}<br><small>Názov: „${info.title}“ • Zdroj: ${info.source}</small>`;
+            } else {
+                detectedPreview.innerHTML = '✏️ <strong>Manuálny režim:</strong> Môžeš si ľubovoľne upraviť názov udalosti aj tému dizajnu.';
+            }
+        }
+
+        function openSettings() {
+            dateInput.value = config.targetDate;
+            regionSelect.value = config.region || 'PO';
+            autoDetectInput.checked = Boolean(config.autoDetect);
+            titleInput.value = config.title;
+            themeSelect.value = config.theme || 'christmas';
+            repeatYearlyInput.checked = Boolean(config.repeatYearly);
+
+            updateModalPreview();
+            settingsModal.classList.add('active');
+        }
+
+        function closeSettings() {
+            settingsModal.classList.remove('active');
+        }
+
+        openSettingsBtn.addEventListener('click', openSettings);
+        closeSettingsBtn.addEventListener('click', closeSettings);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && settingsModal.classList.contains('active')) {
+                closeSettings();
+            }
+        });
+
+        dateInput.addEventListener('change', updateModalPreview);
+        regionSelect.addEventListener('change', updateModalPreview);
+        autoDetectInput.addEventListener('change', updateModalPreview);
+
+        // Implementácia Rýchlych predvolieb (Presets) v nastaveniach
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const preset = btn.getAttribute('data-preset');
+                const now = new Date();
+                let targetYear = now.getFullYear();
+                let targetDateObj;
+
+                autoDetectInput.checked = true;
+
+                if (preset === 'christmas') {
+                    targetDateObj = new Date(targetYear, 11, 24, 0, 0, 0);
+                    if (now >= targetDateObj) {
+                        targetDateObj.setFullYear(targetYear + 1);
+                    }
+                } else if (preset === 'easter') {
+                    targetDateObj = getEasterSunday(targetYear);
+                    targetDateObj.setHours(0, 0, 0);
+                    if (now >= targetDateObj) {
+                        targetDateObj = getEasterSunday(targetYear + 1);
+                        targetDateObj.setHours(0, 0, 0);
+                    }
+                } else if (preset === 'springbreak') {
+                    const [sStart] = getSpringBreakRange(targetYear, regionSelect.value);
+                    targetDateObj = new Date(sStart);
+                    targetDateObj.setHours(8, 0, 0);
+                    if (now >= targetDateObj) {
+                        const [nextSStart] = getSpringBreakRange(targetYear + 1, regionSelect.value);
+                        targetDateObj = new Date(nextSStart);
+                        targetDateObj.setHours(8, 0, 0);
+                    }
+                } else if (preset === 'summer') {
+                    targetDateObj = new Date(targetYear, 6, 1, 0, 0, 0); // 1. júl
+                    if (now >= targetDateObj) {
+                        targetDateObj.setFullYear(targetYear + 1);
+                    }
+                } else if (preset === 'halloween') {
+                    targetDateObj = new Date(targetYear, 9, 31, 0, 0, 0); // 31. október
+                    if (now >= targetDateObj) {
+                        targetDateObj.setFullYear(targetYear + 1);
+                    }
+                } else if (preset === 'newyear') {
+                    targetDateObj = new Date(targetYear + 1, 0, 1, 0, 0, 0); // 1. január
+                }
+
+                if (targetDateObj) {
+                    dateInput.value = toDateTimeLocalString(targetDateObj);
+                    await updateModalPreview();
+                }
+            });
+        });
+
+        settingsForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newDateStr = dateInput.value;
+            if (!newDateStr) return;
+
+            const isAuto = autoDetectInput.checked;
+            const selectedRegion = regionSelect.value;
+            const chosenDate = new Date(newDateStr);
+
+            if (isAuto) {
+                const info = await detectSlovakEvent(chosenDate, selectedRegion);
+                config = {
+                    title: info.title,
+                    celebrationText: info.celebration,
+                    badgeText: info.badge,
+                    targetDate: newDateStr,
+                    repeatYearly: repeatYearlyInput.checked,
+                    autoDetect: true,
+                    region: selectedRegion,
+                    theme: info.theme,
+                    isDefaultChristmas: (chosenDate.getMonth() === 11 && chosenDate.getDate() === 24)
+                };
+            } else {
+                const customTitle = titleInput.value.trim() || 'Odpočet';
+                const manualTheme = themeSelect.value;
+                const themeBadges = {
+                    christmas: '🎄 Vlastná udalosť',
+                    easter: '🐣 Vlastná udalosť',
+                    summer: '☀️ Vlastná udalosť',
+                    autumn: '🍂 Vlastná udalosť',
+                    newyear: '🎆 Vlastná udalosť'
+                };
+                config = {
+                    title: customTitle,
+                    celebrationText: `🎉 ${customTitle} 🎉`,
+                    badgeText: themeBadges[manualTheme] || '📅 Vlastná udalosť',
+                    targetDate: newDateStr,
+                    repeatYearly: repeatYearlyInput.checked,
+                    autoDetect: false,
+                    region: selectedRegion,
+                    theme: manualTheme,
+                    isDefaultChristmas: false
+                };
+            }
+
+            saveConfig(config);
+            updateCountdown();
+            closeSettings();
+        });
+
+        resetChristmasBtn.addEventListener('click', () => {
+            const currentRegion = regionSelect.value || config.region || 'PO';
+            config = getDefaultConfig();
+            config.region = currentRegion;
+            saveConfig(config);
+            updateCountdown();
+            closeSettings();
+        });
+
+        refreshAutoDetectionInActiveConfig();
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+
+        // --- HTML5 Canvas animácie pozadia ---
+        const canvas = document.getElementById('snowCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const PARTICLE_COUNT = 95;
+
+        const themePalettes = {
+            christmas: ['#ffffff', '#e0fbfc', '#ffd369'],
+            easter: ['#ff9ebb', '#ffea79', '#b7e4c7', '#e0aaff', '#ffffff'],
+            summer: ['#ffbe0b', '#ffffff', '#90e0ef', '#fb5607'],
+            autumn: ['#fca311', '#bb3e03', '#e85d04', '#9b2226', '#dda15e'],
+            newyear: ['#ffd700', '#e0aaff', '#ffffff', '#ff6b81']
+        };
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function createParticle() {
+            return {
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: Math.random() * 3.5 + 1.5,
+                speedY: Math.random() * 1.1 + 0.4,
+                speedX: (Math.random() - 0.5) * 0.8,
+                opacity: Math.random() * 0.65 + 0.25,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.03,
+                colorIndex: Math.floor(Math.random() * 5)
+            };
+        }
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            particles.push(createParticle());
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const activeTheme = config.theme || 'christmas';
+            const palette = themePalettes[activeTheme] || themePalettes.christmas;
+
+            for (let p of particles) {
+                const color = palette[p.colorIndex % palette.length];
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle);
+                ctx.globalAlpha = celebrationActive ? 0.9 : p.opacity;
+
+                if (activeTheme === 'easter' && !celebrationActive) {
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.radius * 1.6, p.radius, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (activeTheme === 'autumn' && !celebrationActive) {
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.radius * 2, p.radius * 0.95, Math.PI / 4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (activeTheme === 'summer' && !celebrationActive) {
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.radius * 1.5, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = (activeTheme === 'christmas' && !celebrationActive) ? '#ffffff' : color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, celebrationActive ? p.radius * 1.4 : p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+
+                p.angle += p.spin;
+                const speedMultiplier = celebrationActive ? 2.2 : 1;
+
+                if (activeTheme === 'summer' && !celebrationActive) {
+                    p.y -= p.speedY * 0.7;
+                    p.x += Math.sin(p.y * 0.015) * 0.4;
+                    if (p.y < -15) {
+                        p.y = canvas.height + 15;
+                        p.x = Math.random() * canvas.width;
+                    }
+                } else {
+                    p.y += p.speedY * speedMultiplier;
+                    p.x += p.speedX + Math.sin(p.y * 0.012) * 0.35;
+                    if (p.y > canvas.height + 15) {
+                        p.y = -15;
+                        p.x = Math.random() * canvas.width;
+                    }
+                }
+
+                if (p.x > canvas.width + 15) p.x = -15;
+                if (p.x < -15) p.x = canvas.width + 15;
+            }
+
+            requestAnimationFrame(animateCanvas);
+        }
+
+        animateCanvas();
+    </script>
+</body>
+</html>
